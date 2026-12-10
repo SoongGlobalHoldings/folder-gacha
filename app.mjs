@@ -3,7 +3,7 @@ import { openStore, validateSave } from './storage.mjs';
 import { folderIcon, heroArt, icon } from './icons.mjs';
 import {
   awardNew, awards as achievements, batches, cleanupSummary, cooldownMs, creditCleanup,
-  DEFRAG_AWARD_ID, defragStatus, duplicateKeepers, freshGame, generationStatus, rareGrade, SAVE_VERSION, startDefrag, upgrade,
+  DEFRAG_AWARD_ID, defragStatus, disks, duplicateKeepers, freshGame, generationStatus, processors, rareGrade, SAVE_VERSION, startDefrag, upgrade,
 } from './growth.mjs';
 import { computerPage, configuredDuration, controlPage, defragPage, diskSize, duration, meter, propertyPage, tickDefrag } from './system-ui.mjs';
 
@@ -291,11 +291,12 @@ function install(data) {
   invalidate();
 }
 
-function notice(title, message, onAccept, label = '확인') {
+function notice(title, message, onAccept, label = '확인', cancelLabel = '취소') {
   $('#system-heading').textContent = title;
   $('#system-message').textContent = message;
   $('#system-ok').textContent = label;
   $('#system-cancel').hidden = !onAccept;
+  $('#system-cancel').textContent = cancelLabel;
   dialogAction = onAccept;
   const systemDialog = $('#system-dialog');
   systemDialog.returnValue = '';
@@ -306,6 +307,30 @@ $('#system-dialog').addEventListener('close', e => {
   dialogAction = undefined;
   if (e.target.returnValue === 'accept') action?.();
 });
+const guidePrefix = 'soongtools.folder-gacha.guide.v1.';
+const guideSeen = new Set();
+function guideOnce(key, title, message, action, label) {
+  if (dialog.open || $('#system-dialog').open || guideSeen.has(key)) return;
+  try { if (localStorage.getItem(guidePrefix + key)) return; } catch { /* session fallback */ }
+  notice(title, message, action, label, '나중에');
+  guideSeen.add(key);
+  try { localStorage.setItem(guidePrefix + key, '1'); } catch { /* session fallback */ }
+}
+function guideCleanup() {
+  if (page !== 'folders' || active < 5 || state.growth.erased ||
+      !folders.some(folder => !folder.trash && !folder.locked)) return;
+  guideOnce('cleanup', '폴더를 정리해 보세요',
+    '필요 없는 폴더를 선택하고 영구 삭제하면 디스크 공간이 돌아오고 정리 포인트(CP)를 얻어요. 일반 삭제는 휴지통으로만 이동해요.');
+}
+function guideUpgrade() {
+  if (!state.growth.cp || state.growth.diskUpgrades || state.growth.cpu) return;
+  const disk = disks[state.growth.disk + 1];
+  const cpu = processors[state.growth.cpu + 1];
+  const prices = [disk && '디스크 ' + number(disk.cost) + ' CP', cpu && '프로세서 ' + number(cpu.cost) + ' CP'].filter(Boolean).join(' · ');
+  guideOnce('upgrade', 'CP로 업그레이드해 보세요',
+    '제어판에서 CP로 디스크 용량을 늘리거나 대량 생성 시간을 줄일 수 있어요. ' + prices,
+    () => goto('control'), '제어판 열기');
+}
 async function mutate(prepare) {
   if (busy || !store || dialog.open || $('#system-dialog').open) return;
   finishDrag();
@@ -359,7 +384,7 @@ function make(amount) {
     const created = generate(next, amount, Math.random, now);
     for (const folder of created) folder.locked = folder.grade >= rareGrade;
     return { state: next, write: created, apply() { folders.push(...created); active += amount; },
-      effect() { toast('폴더 생성 완료', amount === 1 ? label(created[0]) : number(amount) + '개 폴더가 추가되었습니다.'); reveal(created); } };
+      effect() { toast('폴더 생성 완료', amount === 1 ? label(created[0]) : number(amount) + '개 폴더가 추가되었습니다.'); reveal(created); guideCleanup(); } };
   });
 }
 function updateFolders(targets, change) {
@@ -407,7 +432,7 @@ function purge(allTrash = false) {
         folders = folders.filter(f => !ids.has(f.id));
         active -= fromActive;
       },
-      effect() { toast('영구 삭제 완료', diskSize(summary.count) + ' 반환 · +' + number(summary.cp) + ' CP'); },
+      effect() { toast('영구 삭제 완료', diskSize(summary.count) + ' 반환 · +' + number(summary.cp) + ' CP'); guideUpgrade(); },
     };
   });
   if (summary.rare) notice('희귀 폴더 영구 삭제 확인', body + ' EPIC 이상 ' + number(summary.rare) + '개가 포함되어 있습니다.', commit, '영구 삭제');

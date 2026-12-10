@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#17162c">
+<title>SoongTools 숭툴즈 — 새폴더 가챠</title>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.mjs"></script>
+</head>
+<body>
+<div class="desktop">
+  <header class="brand">
+    <div class="brand-logo" data-icon="folder"></div>
+    <div><strong>숭툴즈</strong><span>SoongTools</span></div>
+    <div class="brand-right"><i></i> 브라우저에 저장</div>
+  </header>
+  <div class="window">
+    <header class="titlebar"><span data-icon="folder"></span><strong>새폴더 가챠</strong><span class="window-caption">가상 파일 탐색기</span></header>
+    <div class="addressbar">
+      <div class="history">
+        <button id="back" title="뒤로" aria-label="뒤로" data-icon="left"></button>
+        <button id="forward" title="앞으로" aria-label="앞으로" data-icon="right"></button>
+      </div>
+      <div class="address"><span data-icon="pc"></span><span>내 컴퓨터</span><span data-icon="right"></span><strong id="location"></strong></div>
+      <label class="search"><span data-icon="search"></span><input id="query" type="search" placeholder="폴더 이름 검색" aria-label="폴더 이름 검색"></label>
+    </div>
+    <div class="body">
+      <aside>
+        <div class="nav-label">탐색</div>
+        <nav id="nav" aria-label="탐색 메뉴"></nav>
+        <div class="sidebar-meter">
+          <div><span>도감 진행률</span><strong id="progress-label">0%</strong></div>
+          <progress id="progress" value="0" max="100"></progress>
+          <small id="progress-count"></small>
+        </div>
+      </aside>
+      <main id="main"></main>
+    </div>
+    <footer class="status"><span id="status"></span><span id="save-status" role="status">데이터 불러오는 중</span></footer>
+  </div>
+  <footer class="desktop-footer"><span>© 숭툴즈</span><span>모든 폴더는 가상으로 생성됩니다.</span></footer>
+</div>
+<div id="toasts" aria-live="polite"></div>
+<dialog id="rare-dialog" aria-labelledby="rare-heading"></dialog>
+<dialog id="system-dialog" aria-labelledby="system-heading">
+  <div class="system-dialog-title"><span data-icon="warning"></span><h2 id="system-heading"></h2></div>
+  <p id="system-message"></p>
+  <form method="dialog" class="system-dialog-actions">
+    <button id="system-cancel" class="secondary" value="cancel" autofocus>취소</button>
+    <button id="system-ok" class="primary" value="accept">확인</button>
+  </form>
+</dialog>
+<input id="import-file" type="file" accept=".json,application/json" hidden>
+</body>
+</html>
